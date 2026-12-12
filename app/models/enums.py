@@ -9,3 +9,7 @@ class ItemStatus(str, enum.Enum):
     REJECTED = "rejected"
     DELIVERED = "delivered"
     FAILED = "failed"
+
+class DeliveryStatus(str, enum.Enum):
+    SUCCESS = "success"
+    FAILED = "failed"
