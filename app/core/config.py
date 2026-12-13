@@ -34,7 +34,11 @@ class Settings(BaseSettings):
     MOCK_LLM: bool = True
     LLM_PROVIDER: Literal["gemini", "groq"] = "gemini"
     LLM_API_KEY: SecretStr | None = None
-
+    LLM_DEFAULT_MODEL: str = "gemini-2.5-flash"
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    LLM_MAX_RETRIES: int = 4
+    LLM_BACKOFF_BASE_SECONDS: float = 1.0
+    
     @model_validator(mode="after")
     def _require_llm_key_when_not_mock(self) -> "Settings":
         if not self.MOCK_LLM and not (self.LLM_API_KEY and self.LLM_API_KEY.get_secret_value()):
