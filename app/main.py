@@ -8,16 +8,26 @@ from app.api import health, ingest, workflows
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 
-from app.db.session import engine
+from app.db.session import SessionFactory, engine
+from app.integrations.webhook import WebhookClient
+from app.services.delivery import DeliveryService
 from app.integrations.llm.factory import build_llm_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.llm = build_llm_client(get_settings())
+    settings = get_settings()
+    app.state.llm = build_llm_client(settings)
+    app.state.webhook = WebhookClient(
+        timeout=settings.WEBHOOK_TIMEOUT_SECONDS,
+        max_attempts=settings.WEBHOOK_MAX_ATTEMPTS,
+        backoff_base=settings.WEBHOOK_BACKOFF_BASE_SECONDS,
+    )
+    app.state.delivery = DeliveryService(SessionFactory, app.state.webhook)
     yield
-    aclose = getattr(app.state.llm, "aclose", None)
-    if aclose:
-        await aclose()
+    for client in (app.state.llm, app.state.webhook):
+        aclose = getattr(client, "aclose", None)
+        if aclose:
+            await aclose()
     await engine.dispose()
 
 

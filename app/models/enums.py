@@ -6,6 +6,7 @@ class ItemStatus(str, enum.Enum):
     PROCESSING = "processing"
     PENDING_APPROVAL = "pending_approval"
     APPROVED = "approved"
+    DELIVERING = "delivering"
     REJECTED = "rejected"
     DELIVERED = "delivered"
     FAILED = "failed"

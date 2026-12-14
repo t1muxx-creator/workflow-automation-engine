@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,3 +35,6 @@ class WorkflowRepository:
         await self._session.flush()
         await self._session.refresh(workflow)  # updated_at после onupdate
         return workflow
+
+    async def get_by_id(self, workflow_id: uuid.UUID) -> WorkflowConfig | None:
+        return await self._session.get(WorkflowConfig, workflow_id)

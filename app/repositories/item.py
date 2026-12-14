@@ -5,6 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import IncomingItem, ProcessingResult
 
+from sqlalchemy import select, update
+
+from app.models import IncomingItem, ItemStatus, ProcessingResult
 
 class ItemRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -28,6 +31,25 @@ class ItemRepository:
         await self._session.flush()
         await self._session.refresh(item)
         return item
+    
+    async def get(self, item_id: uuid.UUID) -> IncomingItem | None:
+        return await self._session.get(IncomingItem, item_id)
+
+    async def claim_for_delivery(self, item_id: uuid.UUID) -> bool:
+        """Атомарно: approved -> delivering. True только для одного победителя."""
+        result = await self._session.execute(
+            update(IncomingItem)
+            .where(IncomingItem.id == item_id, IncomingItem.status == ItemStatus.APPROVED.value)
+            .values(status=ItemStatus.DELIVERING.value)
+            .returning(IncomingItem.id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def set_status(self, item_id: uuid.UUID, status: ItemStatus) -> None:
+        await self._session.execute(
+            update(IncomingItem).where(IncomingItem.id == item_id).values(status=status.value)
+        )
+    
 
 
 class ResultRepository:
