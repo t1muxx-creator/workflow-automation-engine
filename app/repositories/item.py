@@ -1,0 +1,50 @@
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import IncomingItem, ProcessingResult
+
+
+class ItemRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(self, item: IncomingItem) -> IncomingItem:
+        self._session.add(item)
+        await self._session.flush()
+        return item
+
+    async def get_by_hash(self, workflow_id: uuid.UUID, content_hash: str) -> IncomingItem | None:
+        result = await self._session.execute(
+            select(IncomingItem).where(
+                IncomingItem.workflow_id == workflow_id,
+                IncomingItem.content_hash == content_hash,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def refresh(self, item: IncomingItem) -> IncomingItem:
+        await self._session.flush()
+        await self._session.refresh(item)
+        return item
+
+
+class ResultRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(self, result: ProcessingResult) -> ProcessingResult:
+        self._session.add(result)
+        await self._session.flush()
+        await self._session.refresh(result)
+        return result
+
+    async def latest_for_item(self, item_id: uuid.UUID) -> ProcessingResult | None:
+        result = await self._session.execute(
+            select(ProcessingResult)
+            .where(ProcessingResult.item_id == item_id)
+            .order_by(ProcessingResult.created_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()

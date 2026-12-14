@@ -4,15 +4,20 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health, workflows
-from app.core.exceptions import register_exception_handlers
+from app.api import health, ingest, workflows
 from app.core.config import get_settings
-from app.db.session import engine
+from app.core.exceptions import register_exception_handlers
 
+from app.db.session import engine
+from app.integrations.llm.factory import build_llm_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.llm = build_llm_client(get_settings())
     yield
+    aclose = getattr(app.state.llm, "aclose", None)
+    if aclose:
+        await aclose()
     await engine.dispose()
 
 
@@ -22,6 +27,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router)
     app.include_router(workflows.router)
+    app.include_router(ingest.router)
     return app
 
 
