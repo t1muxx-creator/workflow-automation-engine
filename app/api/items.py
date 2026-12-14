@@ -1,12 +1,14 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.ingest import get_delivery
 from app.core.security import require_api_key
 from app.db.session import get_session
 from app.models import ItemStatus
 from app.schemas.item import DeliveryLogRead, ItemDetail, ItemRead, ProcessingResultRead
+from app.services.delivery import DeliveryService
 from app.services.items import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"], dependencies=[Depends(require_api_key)])
@@ -36,3 +38,15 @@ async def get_item(item_id: uuid.UUID, svc: ItemService = Depends(get_service)) 
         results=[ProcessingResultRead.model_validate(r) for r in results],
         deliveries=[DeliveryLogRead.model_validate(d) for d in deliveries],
     )
+
+
+@router.post("/{item_id}/retry", response_model=ItemRead, status_code=status.HTTP_202_ACCEPTED)
+async def retry_item(
+    item_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    svc: ItemService = Depends(get_service),
+    delivery: DeliveryService = Depends(get_delivery),
+):
+    item = await svc.retry(item_id)
+    background_tasks.add_task(delivery.deliver, item.id)
+    return item

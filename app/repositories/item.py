@@ -59,7 +59,16 @@ class ItemRepository:
             stmt = stmt.where(IncomingItem.status == status)
         result = await self._session.execute(stmt)
         return list(result.scalars().all())     
-    
+
+    async def reset_failed_to_approved(self, item_id: uuid.UUID) -> bool:
+        """Атомарно: failed -> approved. True только для одного победителя."""
+        result = await self._session.execute(
+            update(IncomingItem)
+            .where(IncomingItem.id == item_id, IncomingItem.status == ItemStatus.FAILED.value)
+            .values(status=ItemStatus.APPROVED.value)
+            .returning(IncomingItem.id)
+        )
+        return result.scalar_one_or_none() is not None   
 
 
 class ResultRepository:
