@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health, ingest, workflows
+from app.api import health, ingest, items, stats, workflows
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 
@@ -38,6 +38,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(workflows.router)
     app.include_router(ingest.router)
+    app.include_router(items.router)
+    app.include_router(stats.router)
     return app
 
 

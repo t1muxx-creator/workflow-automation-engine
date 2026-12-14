@@ -44,3 +44,24 @@ class IngestResponse(BaseModel):
     item: ItemRead
     result: ProcessingResultRead | None
     duplicate: bool
+
+
+class DeliveryLogRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    target_url: str
+    attempt_no: int
+    status: str
+    http_status: int | None
+    response_body: str | None
+    error: str | None
+    duration_ms: int | None
+    created_at: datetime
+
+
+class ItemDetail(BaseModel):
+    item: ItemRead
+    raw_content: str
+    results: list[ProcessingResultRead]
+    deliveries: list[DeliveryLogRead]

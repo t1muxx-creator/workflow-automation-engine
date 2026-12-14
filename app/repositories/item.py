@@ -2,12 +2,9 @@ import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.models import IncomingItem, ProcessingResult
-
 from sqlalchemy import select, update
 
-from app.models import IncomingItem, ItemStatus, ProcessingResult
+from app.models import IncomingItem, ItemStatus, ProcessingResult, WorkflowConfig
 
 class ItemRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -49,6 +46,19 @@ class ItemRepository:
         await self._session.execute(
             update(IncomingItem).where(IncomingItem.id == item_id).values(status=status.value)
         )
+
+    async def list_items(
+        self, slug: str | None, status: str | None, limit: int, offset: int
+    ) -> list[IncomingItem]:
+        stmt = select(IncomingItem).order_by(IncomingItem.created_at.desc()).limit(limit).offset(offset)
+        if slug:
+            stmt = stmt.join(WorkflowConfig, WorkflowConfig.id == IncomingItem.workflow_id).where(
+                WorkflowConfig.slug == slug
+            )
+        if status:
+            stmt = stmt.where(IncomingItem.status == status)
+        result = await self._session.execute(stmt)
+        return list(result.scalars().all())     
     
 
 
@@ -70,3 +80,11 @@ class ResultRepository:
             .limit(1)
         )
         return result.scalar_one_or_none()
+    
+    async def list_for_item(self, item_id: uuid.UUID) -> list[ProcessingResult]:
+        result = await self._session.execute(
+            select(ProcessingResult)
+            .where(ProcessingResult.item_id == item_id)
+            .order_by(ProcessingResult.created_at)
+        )
+        return list(result.scalars().all())
