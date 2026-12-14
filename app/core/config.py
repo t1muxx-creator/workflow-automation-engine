@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     WEBHOOK_TIMEOUT_SECONDS: float = 10.0
     WEBHOOK_MAX_ATTEMPTS: int = 4
     WEBHOOK_BACKOFF_BASE_SECONDS: float = 1.0
+
+        # Maintenance
+    STUCK_ITEM_TIMEOUT_MINUTES: int = 10
     
     @model_validator(mode="after")
     def _require_llm_key_when_not_mock(self) -> "Settings":

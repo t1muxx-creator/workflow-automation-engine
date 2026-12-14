@@ -1,5 +1,6 @@
 import uuid
 
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
@@ -70,6 +71,21 @@ class ItemRepository:
         )
         return result.scalar_one_or_none() is not None   
 
+    async def fail_stuck(self, older_than: timedelta) -> int:
+        """processing/delivering, не менявшиеся дольше older_than -> failed. Возвращает число заявок."""
+        cutoff = datetime.now(timezone.utc) - older_than
+        result = await self._session.execute(
+            update(IncomingItem)
+            .where(
+                IncomingItem.status.in_(
+                    [ItemStatus.PROCESSING.value, ItemStatus.DELIVERING.value]
+                ),
+                IncomingItem.updated_at < cutoff,
+            )
+            .values(status=ItemStatus.FAILED.value)
+            .returning(IncomingItem.id)
+        )
+        return len(result.all())
 
 class ResultRepository:
     def __init__(self, session: AsyncSession) -> None:

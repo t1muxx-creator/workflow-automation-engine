@@ -11,6 +11,7 @@ from app.core.exceptions import register_exception_handlers
 from app.db.session import SessionFactory, engine
 from app.integrations.webhook import WebhookClient
 from app.services.delivery import DeliveryService
+from app.services.maintenance import sweep_stuck_items
 from app.integrations.llm.factory import build_llm_client
 
 @asynccontextmanager
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         backoff_base=settings.WEBHOOK_BACKOFF_BASE_SECONDS,
     )
     app.state.delivery = DeliveryService(SessionFactory, app.state.webhook)
+    await sweep_stuck_items(SessionFactory, settings.STUCK_ITEM_TIMEOUT_MINUTES)
     yield
     for client in (app.state.llm, app.state.webhook):
         aclose = getattr(client, "aclose", None)
