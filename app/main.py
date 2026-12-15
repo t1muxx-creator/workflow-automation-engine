@@ -13,6 +13,8 @@ from app.integrations.webhook import WebhookClient
 from app.services.delivery import DeliveryService
 from app.services.maintenance import sweep_stuck_items
 from app.integrations.llm.factory import build_llm_client
+from app.integrations.telegram.notifier import build_notifier
+from app.services.approval import ApprovalService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -24,14 +26,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         backoff_base=settings.WEBHOOK_BACKOFF_BASE_SECONDS,
     )
     app.state.delivery = DeliveryService(SessionFactory, app.state.webhook)
+    app.state.notifier = build_notifier(settings)
+    app.state.approval = ApprovalService(SessionFactory, app.state.notifier)
     await sweep_stuck_items(SessionFactory, settings.STUCK_ITEM_TIMEOUT_MINUTES)
     yield
-    for client in (app.state.llm, app.state.webhook):
+    for client in (app.state.llm, app.state.webhook, app.state.notifier):
         aclose = getattr(client, "aclose", None)
         if aclose:
             await aclose()
     await engine.dispose()
-
 
 def create_app() -> FastAPI:
     settings = get_settings()

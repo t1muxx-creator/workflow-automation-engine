@@ -1,0 +1,65 @@
+import html
+import logging
+import uuid
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.integrations.telegram.notifier import TelegramNotifier
+from app.models import ItemStatus
+from app.repositories.item import ItemRepository, ResultRepository
+from app.repositories.workflow import WorkflowRepository
+
+logger = logging.getLogger(__name__)
+
+_MAX_RAW = 700
+_MAX_VALUE = 200
+
+
+def _esc(value: Any) -> str:
+    return html.escape(str(value))
+
+
+def build_card_text(
+    workflow_name: str, slug: str, source: str | None, extracted: dict[str, Any], raw: str
+) -> str:
+    lines = [
+        "<b>Заявка ждёт подтверждения</b>",
+        f"Workflow: {_esc(workflow_name)} (<code>{_esc(slug)}</code>)",
+    ]
+    if source:
+        lines.append(f"Источник: {_esc(source)}")
+    lines += ["", "<b>Извлечено:</b>"]
+    for key, value in extracted.items():
+        shown = "—" if value is None else str(value)[:_MAX_VALUE]
+        lines.append(f"• {_esc(key)}: {_esc(shown)}")
+    snippet = raw if len(raw) <= _MAX_RAW else raw[:_MAX_RAW] + "…"
+    lines += ["", "<b>Исходный текст:</b>", _esc(snippet)]
+    return "\n".join(lines)
+
+
+class ApprovalService:
+    """Фоновая отправка карточки менеджеру. Своя сессия: сессия запроса уже закрыта."""
+
+    def __init__(
+        self, session_factory: async_sessionmaker[AsyncSession], notifier: TelegramNotifier
+    ) -> None:
+        self._session_factory = session_factory
+        self._notifier = notifier
+
+    async def request_approval(self, item_id: uuid.UUID) -> None:
+        try:
+            async with self._session_factory() as session:
+                item = await ItemRepository(session).get(item_id)
+                if item is None or item.status != ItemStatus.PENDING_APPROVAL.value:
+                    return
+                workflow = await WorkflowRepository(session).get_by_id(item.workflow_id)
+                result = await ResultRepository(session).latest_for_item(item_id)
+                if result is None or result.extracted_data is None:
+                    return
+                text = build_card_text(
+                    workflow.name, workflow.slug, item.source, result.extracted_data, item.raw_content
+                )
+            await self._notifier.send_approval_card(item_id, text)
+        except Exception:
+            logger.exception("approval card failed item=%s", item_id)

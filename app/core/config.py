@@ -39,14 +39,18 @@ class Settings(BaseSettings):
     LLM_MAX_RETRIES: int = 4
     LLM_BACKOFF_BASE_SECONDS: float = 1.0
 
-        # Webhook delivery
+    # Webhook delivery
     WEBHOOK_TIMEOUT_SECONDS: float = 10.0
     WEBHOOK_MAX_ATTEMPTS: int = 4
     WEBHOOK_BACKOFF_BASE_SECONDS: float = 1.0
 
-        # Maintenance
+    # Maintenance
     STUCK_ITEM_TIMEOUT_MINUTES: int = 10
-    
+
+    # Telegram (Human-in-the-Loop)
+    TELEGRAM_BOT_TOKEN: SecretStr | None = None
+    TELEGRAM_MANAGER_CHAT_ID: int | None = None
+
     @model_validator(mode="after")
     def _require_llm_key_when_not_mock(self) -> "Settings":
         if not self.MOCK_LLM and not (self.LLM_API_KEY and self.LLM_API_KEY.get_secret_value()):
