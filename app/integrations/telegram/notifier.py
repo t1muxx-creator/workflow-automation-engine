@@ -20,7 +20,10 @@ class TelegramNotifier:
     @property
     def enabled(self) -> bool:
         return self._bot is not None and self._chat_id is not None
-
+    @property
+    def bot(self) -> Bot | None:
+        return self._bot
+    
     async def send_approval_card(self, item_id: uuid.UUID, text: str) -> int | None:
         if not self.enabled:
             logger.info("telegram disabled, approval card skipped item=%s", item_id)

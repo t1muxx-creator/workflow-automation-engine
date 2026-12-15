@@ -1,4 +1,7 @@
+import asyncio
+import contextlib
 
+from app.integrations.telegram.handlers import build_dispatcher, start_polling_task
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -29,7 +32,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.notifier = build_notifier(settings)
     app.state.approval = ApprovalService(SessionFactory, app.state.notifier)
     await sweep_stuck_items(SessionFactory, settings.STUCK_ITEM_TIMEOUT_MINUTES)
+
+    polling_task = None
+    if app.state.notifier.enabled:
+        dispatcher = build_dispatcher(
+            settings.TELEGRAM_MANAGER_CHAT_ID, app.state.approval, app.state.delivery
+        )
+        polling_task = start_polling_task(dispatcher, app.state.notifier.bot)
+
     yield
+
+    if polling_task is not None:
+        polling_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await polling_task
     for client in (app.state.llm, app.state.webhook, app.state.notifier):
         aclose = getattr(client, "aclose", None)
         if aclose:

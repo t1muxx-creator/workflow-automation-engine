@@ -87,6 +87,19 @@ class ItemRepository:
         )
         return len(result.all())
 
+    async def decide_pending(self, item_id: uuid.UUID, new_status: ItemStatus) -> bool:
+        """Атомарно: pending_approval -> approved/rejected. True только для первого нажатия."""
+        result = await self._session.execute(
+            update(IncomingItem)
+            .where(
+                IncomingItem.id == item_id,
+                IncomingItem.status == ItemStatus.PENDING_APPROVAL.value,
+            )
+            .values(status=new_status.value)
+            .returning(IncomingItem.id)
+        )
+        return result.scalar_one_or_none() is not None
+
 class ResultRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session

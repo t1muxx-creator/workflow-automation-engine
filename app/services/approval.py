@@ -63,3 +63,15 @@ class ApprovalService:
             await self._notifier.send_approval_card(item_id, text)
         except Exception:
             logger.exception("approval card failed item=%s", item_id)
+            
+    async def decide(self, item_id: uuid.UUID, approve: bool) -> str:
+        """Возвращает: 'approved' | 'rejected' | 'already_processed' | 'not_found'."""
+        target = ItemStatus.APPROVED if approve else ItemStatus.REJECTED
+        async with self._session_factory() as session:
+            items = ItemRepository(session)
+            if await items.decide_pending(item_id, target):
+                await session.commit()
+                return target.value
+            existing = await items.get(item_id)
+            await session.rollback()
+            return "not_found" if existing is None else "already_processed"
