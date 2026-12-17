@@ -9,6 +9,8 @@ from typing import Any
 
 import httpx
 
+from app.core.url_guard import UnsafeURLError, assert_public_host
+
 _RETRYABLE = {408, 425, 429, 500, 502, 503, 504}
 _MAX_BODY_CHARS = 2048
 
@@ -35,10 +37,12 @@ class WebhookClient:
         timeout: float,
         max_attempts: int,
         backoff_base: float,
+        allow_private: bool = False,
         http: httpx.AsyncClient | None = None,
     ) -> None:
         self._max_attempts = max_attempts
         self._backoff_base = backoff_base
+        self._allow_private = allow_private
         # follow_redirects=False по умолчанию: редирект на внутренний адрес не обходит проверки
         self._http = http or httpx.AsyncClient(timeout=timeout)
 
@@ -53,6 +57,12 @@ class WebhookClient:
         headers: dict[str, str] | None = None,
     ) -> list[WebhookAttempt]:
         """Возвращает список всех попыток: сервис пишет по строке в delivery_logs на каждую."""
+        if not self._allow_private:
+            try:
+                await assert_public_host(url)
+            except UnsafeURLError as exc:
+                return [WebhookAttempt(1, False, None, None, f"blocked: {exc}", 0)]
+
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         attempts: list[WebhookAttempt] = []
 

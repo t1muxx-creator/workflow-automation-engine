@@ -2,8 +2,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
 
+from app.core.config import get_settings
+from app.core.url_guard import UnsafeURLError, check_url_syntax
+
+def _validate_webhook_url(value: AnyHttpUrl | None) -> AnyHttpUrl | None:
+    if value is not None:
+        try:
+            check_url_syntax(str(value), get_settings().ALLOW_PRIVATE_WEBHOOKS)
+        except UnsafeURLError as exc:
+            raise ValueError(str(exc)) from exc
+    return value
 
 class WorkflowBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -17,7 +27,10 @@ class WorkflowBase(BaseModel):
     require_approval: bool = False
     hitl_threshold: float | None = Field(default=None, ge=0, le=1)
     is_active: bool = True
-
+    @field_validator("webhook_url")
+    @classmethod
+    def _check_webhook_url(cls, value):
+        return _validate_webhook_url(value)
 
 class WorkflowCreate(WorkflowBase):
     slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")
@@ -35,7 +48,10 @@ class WorkflowUpdate(BaseModel):
     require_approval: bool | None = None
     hitl_threshold: float | None = Field(default=None, ge=0, le=1)
     is_active: bool | None = None
-
+    @field_validator("webhook_url")
+    @classmethod
+    def _check_webhook_url(cls, value):
+        return _validate_webhook_url(value)
 
 class WorkflowRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)

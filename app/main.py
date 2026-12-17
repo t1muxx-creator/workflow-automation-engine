@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         timeout=settings.WEBHOOK_TIMEOUT_SECONDS,
         max_attempts=settings.WEBHOOK_MAX_ATTEMPTS,
         backoff_base=settings.WEBHOOK_BACKOFF_BASE_SECONDS,
+        allow_private=settings.ALLOW_PRIVATE_WEBHOOKS,
     )
     app.state.delivery = DeliveryService(SessionFactory, app.state.webhook)
     app.state.notifier = build_notifier(settings)

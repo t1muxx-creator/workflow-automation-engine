@@ -4,6 +4,7 @@ import os
 os.environ["POSTGRES_DB"] = "workflow_engine_test"
 os.environ["MOCK_LLM"] = "true"
 os.environ["APP_ENV"] = "test"
+os.environ["ALLOW_PRIVATE_WEBHOOKS"] = "false"
 
 import httpx
 import pytest
@@ -80,6 +81,7 @@ async def app(session_factory, webhook_requests, webhook_status):
         timeout=5,
         max_attempts=2,
         backoff_base=0.01,
+        allow_private=True,
         http=httpx.AsyncClient(transport=httpx.MockTransport(crm_handler)),
     )
     application.state.delivery = DeliveryService(session_factory, application.state.webhook)
