@@ -25,7 +25,7 @@ def build_request(
         f"{system_prompt}\n\n"
         "Верни ТОЛЬКО валидный JSON-объект без пояснений и markdown. "
         f"Ключи и типы строго по схеме: {schema_json}. "
-        "Если значение не найдено в тексте, верни null."
+        "Заполни все ключи. Если значения нет в тексте, верни пустую строку."
     )
     return LLMRequest(
         system_prompt=full_prompt,

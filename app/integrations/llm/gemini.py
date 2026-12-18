@@ -27,9 +27,10 @@ def _to_gemini_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return {
         "type": "OBJECT",
         "properties": {
-            name: {"type": _TYPE_MAP.get(kind, "STRING") if isinstance(kind, str) else "STRING", "nullable": True}
+            name: {"type": _TYPE_MAP.get(kind, "STRING") if isinstance(kind, str) else "STRING"}
             for name, kind in schema.items()
         },
+        "required": list(schema.keys()),
     }
 
 
