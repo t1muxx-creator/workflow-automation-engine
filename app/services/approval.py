@@ -24,17 +24,17 @@ def build_card_text(
     workflow_name: str, slug: str, source: str | None, extracted: dict[str, Any], raw: str
 ) -> str:
     lines = [
-        "<b>Заявка ждёт подтверждения</b>",
+        "<b>New request awaiting approval</b>",
         f"Workflow: {_esc(workflow_name)} (<code>{_esc(slug)}</code>)",
     ]
     if source:
-        lines.append(f"Источник: {_esc(source)}")
-    lines += ["", "<b>Извлечено:</b>"]
+        lines.append(f"Source: {_esc(source)}")
+    lines += ["", "<b>Extracted:</b>"]
     for key, value in extracted.items():
         shown = "—" if value is None else str(value)[:_MAX_VALUE]
         lines.append(f"• {_esc(key)}: {_esc(shown)}")
     snippet = raw if len(raw) <= _MAX_RAW else raw[:_MAX_RAW] + "…"
-    lines += ["", "<b>Исходный текст:</b>", _esc(snippet)]
+    lines += ["", "<b>Original text:</b>", _esc(snippet)]
     return "\n".join(lines)
 
 

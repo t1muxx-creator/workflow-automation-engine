@@ -23,28 +23,28 @@ def build_dispatcher(
         message = callback.message
         if not isinstance(message, Message) or message.chat.id != manager_chat_id:
             logger.warning("callback from unauthorized chat, user=%s", callback.from_user.id)
-            await callback.answer("Нет доступа", show_alert=True)
+            await callback.answer("Access denied", show_alert=True)
             return
         if callback_data.action not in ("approve", "reject"):
-            await callback.answer("Неизвестное действие", show_alert=True)
+            await callback.answer("Unknown action", show_alert=True)
             return
 
         approve = callback_data.action == "approve"
         outcome = await approval.decide(callback_data.item_id, approve)
 
         if outcome == "not_found":
-            await callback.answer("Заявка не найдена", show_alert=True)
+            await callback.answer("Request not found", show_alert=True)
             return
         if outcome == "already_processed":
-            await callback.answer("Уже обработано", show_alert=True)
+            await callback.answer("Already processed", show_alert=True)
             try:
                 await message.edit_reply_markup(reply_markup=None)
             except TelegramBadRequest:
                 pass
             return
 
-        await callback.answer("Одобрено" if approve else "Отклонено")
-        label = "✅ <b>Одобрено</b>" if approve else "❌ <b>Отклонено</b>"
+        await callback.answer("Approved" if approve else "Rejected")
+        label = "<b>Approved</b>" if approve else "❌ <b>Rejected</b>"
         try:
             await message.edit_text(f"{message.html_text}\n\n{label}", reply_markup=None)
         except TelegramBadRequest:

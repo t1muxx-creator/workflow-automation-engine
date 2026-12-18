@@ -23,9 +23,9 @@ def build_request(
     schema_json = json.dumps(extraction_schema, ensure_ascii=False)
     full_prompt = (
         f"{system_prompt}\n\n"
-        "Верни ТОЛЬКО валидный JSON-объект без пояснений и markdown. "
-        f"Ключи и типы строго по схеме: {schema_json}. "
-        "Заполни все ключи. Если значения нет в тексте, верни пустую строку."
+        "Return ONLY a valid JSON object, no explanations, no markdown. "
+        f"Keys and types strictly per this schema: {schema_json}. "
+        "Fill every key. If a value is not in the text, return an empty string."
     )
     return LLMRequest(
         system_prompt=full_prompt,
