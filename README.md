@@ -26,6 +26,23 @@ Signed webhook to your CRM (retries with exponential backoff)
 Audit trail: extraction result, token usage, every delivery attempt
 ```
 
+## Screenshots
+
+**1. A new request arrives in Telegram.** The AI has already pulled out the name, contact, topic and urgency. The manager approves or rejects it with one tap.
+
+<img width="667" height="921" alt="Знімок екрана 2026-12-18 131514 – копія" src="https://github.com/user-attachments/assets/289ac5d0-0dec-4ffe-94b4-d60fad576953" />
+
+
+**2. The approved record reaches the client's system.** The data arrives as a clean, structured message, signed so the receiving system can verify it came from this service.
+
+<img width="1593" height="439" alt="Знімок екрана 2026-12-18 132425 – копія" src="https://github.com/user-attachments/assets/d37fd7e4-f40b-4829-b065-5b5fd1e87b88" />
+
+
+**3. Automated tests.** They cover request intake, duplicate detection, delivery with retries, and the approve/reject flow.
+
+<img width="1140" height="880" alt="Знімок екрана 2026-12-18 134412" src="https://github.com/user-attachments/assets/f0d66dce-ea59-472e-8c51-d43b2314e705" />
+
+
 ## Features
 
 - **Workflow-driven.** Prompt, extraction schema, webhook URL, secret and approval rule are stored in PostgreSQL and editable through the API.
